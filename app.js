@@ -721,6 +721,14 @@
     }).join('');
   })();
 
+  /* =================== 首頁公告（content.js 的 hero.notice） =================== */
+  (function () {
+    var lead = $('.hero__lead'); if (!lead || !S.hero.notice) return;
+    var p = document.createElement('p'); p.className = 'hero__notice'; p.setAttribute('role', 'status');
+    p.innerHTML = '<span class="hero__notice-tag">NEWS</span><span>' + esc(S.hero.notice) + '</span>';
+    lead.parentNode.insertBefore(p, lead.nextSibling);
+  })();
+
   /* =================== 倒數計時 =================== */
   (function () {
     var label = $('#count-label'), box = $('#count-digits'), cells = null, timer;
