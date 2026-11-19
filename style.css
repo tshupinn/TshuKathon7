@@ -2082,3 +2082,18 @@ html.is-maint, html.is-maint body { overflow: hidden !important; }
 .hero__notice { display: inline-flex; align-items: center; gap: 10px; margin-top: 14px; padding: 8px 16px 8px 8px; border-radius: 999px; background: #2a2b2b; color: #f6f8ec; font-weight: 700; font-size: clamp(14px, 1.3vw, 16px); line-height: 1.5; letter-spacing: .03em; max-width: 100%; }
 .hero__notice-tag { flex: none; padding: 3px 10px; border-radius: 999px; background: var(--lime); color: #2a2b2b; font-family: "Silkscreen", monospace; font-size: 12px; letter-spacing: .08em; }
 @media (max-width: 520px) { .hero__notice { border-radius: 18px; align-items: flex-start; } }
+
+/* 2026-11-19 首頁公告跑馬燈：從右邊進、左邊出；滑鼠移上去暫停；系統設定「減少動態效果」時改成靜態 */
+.cd__early--marquee { display: block; width: 100%; overflow: hidden; white-space: nowrap; font-size: clamp(15px, 1.4vw, 18px); font-weight: 700; -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); }
+.cd__early--marquee .cd__track { display: inline-flex; align-items: center; gap: 10px; padding-left: 100%; animation: cd-marquee 16s linear infinite; will-change: transform; }
+.cd__early--marquee:hover .cd__track { animation-play-state: paused; }
+.cd__early--marquee .cd__track > * { flex: none; white-space: nowrap; }
+@keyframes cd-marquee { from { transform: translateX(0); } to { transform: translateX(-100%); } }
+@media (max-width: 600px) { .cd__early--marquee .cd__track { animation-duration: 12s; } }
+@media (prefers-reduced-motion: reduce) {
+  .cd__early--marquee { white-space: normal; text-align: center; -webkit-mask-image: none; mask-image: none; }
+  .cd__early--marquee .cd__track { padding-left: 0; animation: none; }
+}
+
+/* 2026-11-19 倒數器的「報名延期」藍底標籤 */
+.count__tag { display: inline-block; margin-right: 10px; padding: 3px 12px; border-radius: 999px; background: var(--aqua); color: #2a2b2b; font-weight: 900; letter-spacing: .08em; line-height: 1.5; vertical-align: middle; }

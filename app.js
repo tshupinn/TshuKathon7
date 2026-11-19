@@ -736,7 +736,7 @@
       var now = Date.now();
       for (var i = 0; i < S.countdown.length; i++) {
         var d = new Date(S.countdown[i].date).getTime();
-        if (d > now) return { label: S.countdown[i].label, at: d };
+        if (d > now) return { label: S.countdown[i].label, tag: S.countdown[i].tag || '', at: d };
       }
       return null;
     }
@@ -744,7 +744,8 @@
     function tick() {
       var tg = target();
       if (!tg) { label.textContent = ''; box.innerHTML = '<p class="count__done">感謝參與第七屆厝客松！</p>'; clearInterval(timer); return; }
-      if (label.textContent !== tg.label) { label.textContent = tg.label; cells = null; }
+      var key = tg.tag + '|' + tg.label;
+      if (label.getAttribute('data-k') !== key) { label.setAttribute('data-k', key); label.innerHTML = (tg.tag ? '<span class="count__tag">' + esc(tg.tag) + '</span>' : '') + esc(tg.label); cells = null; }
       var s = Math.max(0, Math.floor((tg.at - Date.now()) / 1000));
       var v = [Math.floor(s / 86400), Math.floor(s % 86400 / 3600), Math.floor(s % 3600 / 60), s % 60];
       if (!cells) {
