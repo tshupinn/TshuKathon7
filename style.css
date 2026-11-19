@@ -2095,5 +2095,5 @@ html.is-maint, html.is-maint body { overflow: hidden !important; }
   .cd__early--marquee .cd__track { padding-left: 0; animation: none; }
 }
 
-/* 2026-11-19 倒數器的「報名延期」藍底標籤 */
-.count__tag { display: inline-block; margin-right: 10px; padding: 3px 12px; border-radius: 999px; background: var(--aqua); color: #2a2b2b; font-weight: 900; letter-spacing: .08em; line-height: 1.5; vertical-align: middle; }
+/* 2026-11-19 倒數器的「報名延期」標籤（黑底黃字） */
+.count__tag { display: inline-block; margin-right: 10px; padding: 3px 12px; border-radius: 999px; background: #2a2b2b; color: var(--lime); font-weight: 900; letter-spacing: .08em; line-height: 1.5; vertical-align: middle; }
