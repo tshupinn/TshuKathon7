@@ -253,7 +253,7 @@
       T.stages.slice(1).map(function (g, k) {
         return '<div class="stage" id="stage-' + g.key + '" role="tabpanel" aria-labelledby="tab-stage-' + g.key + '" hidden>' +
           '<div class="stage-soon"><p class="stage-soon__k">' + esc(g.name) + '題目</p><p class="stage-soon__v">' + (isTBD(g.brief) || g.brief === '待公告' ? '將於 ' + esc(g.date.replace(' 公告', '')) + ' 公告' : esc(g.brief)) + '</p>' +
-          '<p class="stage-soon__d">' + (k === 0 ? '初審結果與媒合隊伍名單公布時一併公告。繳件規定請見「競賽報名」。' : '決賽名單公布時，一併公告決賽題目與流程。') + '</p></div>' +
+          '<p class="stage-soon__d">' + (g.note ? esc(g.note) : k === 0 ? '初審結果與媒合隊伍名單公布時一併公告。繳件規定請見「競賽報名」。' : '決賽名單公布時，一併公告決賽題目與流程。') + '</p></div>' +
           '<div class="score"><div class="score__top"><h3>' + esc(T.scoring[k].stage) + '評分標準</h3></div><div class="score-body" data-k="' + k + '"></div></div>' +
         '</div>';
       }).join('');
