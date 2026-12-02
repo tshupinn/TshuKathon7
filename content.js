@@ -184,7 +184,7 @@ window.SITE = {
     /* 三階段題目：複審、決賽題目公告後，把 brief 從 "待公告" 改成題目內容 */
     stages: [
       { key: "first", name: "初審", who: "個人題目發想", date: "2026.10.27 公布" },
-      { key: "second", name: "複審", who: "團隊題目", date: "2026.12.01 公告", brief: "待公告" },
+      { key: "second", name: "複審", who: "團隊題目", date: "2026.12.01 公告", brief: "產學基地 1F-4F 空間規劃與經營管理", note: "媒合組隊名單已於12/01寄信通知，題目已公告於群組！" },
       { key: "final", name: "決賽", who: "決賽題目", date: "2027.01.15 公告", brief: "待公告" }
     ],
     scoring: [
