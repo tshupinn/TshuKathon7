@@ -371,7 +371,7 @@
     var now = new Date();
     if (now < new Date(V.start)) return { k: 'soon', label: '投票尚未開始', pill: '01.04 開放投票' };
     if (now > new Date(V.end)) return { k: 'end', label: '投票已結束', pill: '最終結果' };
-    return { k: 'open', label: '投票進行中', pill: '每天可投 3 票' };
+    return { k: 'open', label: '投票進行中', pill: '每帳號可投 3 票' };
   }
   var votePreview = /[?&]preview=vote\b/.test(location.search);
   function teamsReady() { return V.teams.some(function (x) { return !isTBD(x.name); }); }
@@ -389,7 +389,7 @@
         '</div>';
       return;
     }
-    if (votePreview) st = { k: 'open', label: '投票進行中', pill: '每天可投 3 票' };
+    if (votePreview) st = { k: 'open', label: '投票進行中', pill: '每帳號可投 3 票' };
     var source = (votePreview && !teamsReady()) ? V.demoTeams : V.teams;
     var teams = source.slice();
     var hasVotes = teams.some(function (x) { return typeof x.votes === 'number'; });
@@ -435,7 +435,7 @@
   function wireShare() {
     $$('.share').forEach(function (box) {
       var id = box.getAttribute('data-share'), name = box.getAttribute('data-name'), url = shareUrl(id);
-      var msg = '幫「' + name + '」投下一票！厝客松第七屆網路人氣獎，每天可投 3 票 👉 ';
+      var msg = '幫「' + name + '」投下一票！厝客松第七屆網路人氣獎，每個帳號可投 3 票 👉 ';
       $('[data-net="fb"]', box).href = 'https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(url);
       // IG 沒有網頁分享網址：手機叫出系統分享選單（可選 IG），電腦則複製連結讓同學貼到 IG 限動或貼文
       var ig = $('[data-net="ig"]', box);
