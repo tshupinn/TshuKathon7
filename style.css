@@ -2097,3 +2097,207 @@ html.is-maint, html.is-maint body { overflow: hidden !important; }
 
 /* 2026-11-19 倒數器的「報名延期」標籤（黑底黃字） */
 .count__tag { display: inline-block; margin-right: 10px; padding: 3px 12px; border-radius: 999px; background: #2a2b2b; color: var(--lime); font-weight: 900; letter-spacing: .08em; line-height: 1.5; vertical-align: middle; }
+
+/* =====================================================================
+   2026-12-04 人氣獎官網投票視窗：登入 → 基本資料 → 勾 3 隊 → 完成
+   ===================================================================== */
+.vote-status__go { justify-self: start; min-height: 52px; padding: 12px 28px; font-size: 17px; gap: 8px; }
+.btn__heart { width: 18px; height: 18px; fill: currentColor; flex: none; }
+.vote-status .btn--lime { --bg: var(--lime); --fg: var(--ink); --bd: var(--lime); }
+
+.dlg.vd { width: min(640px, calc(100vw - 24px)); overflow-y: auto; overscroll-behavior: contain; }
+.vd .btn--line { --bg: transparent; --fg: var(--aqua); --bd: var(--aqua); }
+.vd .btn--paper { --bg: transparent; --fg: var(--text); --bd: var(--text); }
+.vd .btn--lime { --bg: var(--lime); --fg: var(--ink); --bd: var(--lime); }
+.vd .btn[disabled] { --bg: transparent; --fg: var(--text-2); --bd: var(--line-d); cursor: not-allowed; }
+.vd__k { display: flex; align-items: center; gap: 8px; font-size: var(--fs-label, 13px); letter-spacing: .14em; color: var(--aqua); font-weight: 700; padding-right: 56px; }
+.vd__k svg { width: 16px; height: 16px; fill: var(--aqua); }
+.vd__steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 14px 0 4px; padding: 0; list-style: none; }
+.vd__steps li { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px; background: var(--card-2); color: var(--text-2); font-size: 14px; font-weight: 700; transition: background-color 240ms var(--ease-out), color 240ms var(--ease-out); }
+.vd__steps b { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; background: var(--card); font-family: var(--f-pixel); font-weight: 400; font-size: 12px; flex: none; }
+.vd__steps .is-on { background: var(--lime); color: var(--ink); }
+.vd__steps .is-on b { background: var(--ink); color: var(--lime); }
+.vd__steps .is-done { color: var(--lime); }
+.vd__steps .is-done b { background: var(--lime); color: var(--ink); }
+.vd__pane { margin-top: 18px; display: grid; gap: 14px; }
+.vd .vd__h { padding-right: 0; font-size: clamp(22px, 2.6vw, 28px); color: var(--text); line-height: 1.4; }
+.vd__p { color: var(--text-2); line-height: 1.8; }
+.vd__p b { color: var(--lime); }
+.vd__fine { font-size: 13px; color: var(--text-2); }
+.vd__fine a { color: var(--aqua); text-decoration: underline; text-underline-offset: 3px; }
+.vd__hint { color: var(--text-2); font-size: 14px; }
+.vd__err { padding: 10px 14px; border-radius: 10px; background: rgba(255, 138, 112, .12); border: 1px solid rgba(255, 138, 112, .5); color: #ffc2b3; font-size: 14px; font-weight: 700; }
+.vd__warn { display: grid; grid-template-columns: 20px 1fr; gap: 10px; padding: 12px 14px; border-radius: 12px; background: rgba(102, 196, 208, .12); border: 1px solid var(--aqua); font-size: 14px; line-height: 1.7; }
+.vd__warn svg { width: 20px; height: 20px; fill: var(--aqua); margin-top: 2px; }
+.vd__warn b { color: var(--lime); }
+.vd__gis { min-height: 48px; display: flex; align-items: center; }
+.vd__link { margin-left: 6px; padding: 2px 4px; color: var(--aqua); font-weight: 700; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.vd__demo { margin-top: 16px; font-size: 12px; color: var(--text-2); text-align: center; }
+.vd__me { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 12px; background: var(--card-2); }
+.vd__me img, .vd__av { width: 32px; height: 32px; border-radius: 50%; flex: none; }
+.vd__av { display: grid; place-items: center; background: var(--card); }
+.vd__av svg { width: 18px; height: 18px; fill: var(--aqua); }
+.vd__me p { display: grid; min-width: 0; line-height: 1.4; }
+.vd__me b { font-size: 15px; color: var(--text); }
+.vd__me small { font-size: 12px; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vd__me .vd__link { margin-left: auto; flex: none; }
+
+.vd__form { display: grid; gap: 18px; }
+.vd__q { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.vd__q legend, .vd__q > label { padding: 0; font-weight: 700; color: var(--text); font-size: 16px; }
+.vd__q em { margin-left: 8px; font-style: normal; font-size: 12px; padding: 1px 7px; border-radius: 5px; background: var(--lime); color: var(--ink); vertical-align: 1px; }
+.vd__q em.is-opt { background: var(--card-2); color: var(--text-2); }
+.vd__q small { font-size: 13px; color: var(--aqua); }
+.vd__q input[name="school"], .vd__q input[name="name"], .vd__other {
+  width: 100%; min-height: 48px; padding: 10px 14px; border-radius: 12px; border: 1.5px solid var(--line-d); background: var(--card-2); color: var(--text); font: inherit; font-size: 16px;
+  transition: border-color 160ms ease;
+}
+.vd__q input::placeholder { color: rgba(201, 205, 184, .55); }
+.vd__q input:focus { outline: none; border-color: var(--lime); }
+.vd__other { margin-top: 4px; }
+.vd__chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.vd__chip { position: relative; }
+.vd__chip input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.vd__chip span { display: inline-flex; align-items: center; min-height: 42px; padding: 8px 16px; border-radius: 999px; border: 1.5px solid var(--line-d); color: var(--text); font-size: 15px; font-weight: 700; transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, transform 160ms var(--ease-out); }
+.vd__chip input:checked + span { background: var(--lime); border-color: var(--lime); color: var(--ink); }
+.vd__chip input:focus-visible + span { outline: 2px solid var(--lime); outline-offset: 3px; }
+.vd__chip input:active + span { transform: scale(.97); }
+.vd__school[hidden], .vd__other[hidden] { display: none; }
+.vd__acts { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; margin-top: 4px; }
+.vd__acts .btn { min-height: 50px; }
+
+.vd__count { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 12px; background: var(--card-2); color: var(--text); font-weight: 700; }
+.vd__count b { font-family: var(--f-pixel); font-weight: 400; color: var(--lime); font-size: 18px; }
+.vd__dots { display: flex; gap: 4px; }
+.vd__dots i { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; background: var(--card); }
+.vd__dots svg { width: 15px; height: 15px; fill: var(--ink-2); transition: fill 200ms ease; }
+.vd__dots i.is-on { background: var(--lime); animation: vdPop 360ms var(--ease-out); }
+.vd__dots i.is-on svg { fill: var(--ink); }
+.vd__teams { display: grid; gap: 10px; }
+.vd__team { position: relative; display: grid; grid-template-columns: 64px 1fr 34px; gap: 12px; align-items: center; padding: 10px; border-radius: 14px; border: 1.5px solid var(--line-d); background: var(--card); cursor: pointer; transition: border-color 160ms ease, background-color 160ms ease, opacity 160ms ease, transform 160ms var(--ease-out); }
+.vd__team input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.vd__team img, .vd__thumb { width: 64px; height: 64px; border-radius: 10px; object-fit: cover; background: var(--card-2); }
+.vd__thumb { display: grid; place-items: center; }
+.vd__thumb svg { width: 24px; height: 24px; fill: var(--aqua); }
+.vd__tt { display: grid; gap: 2px; min-width: 0; }
+.vd__tt b { font-family: var(--f-head); font-size: 17px; color: var(--text); }
+.vd__tt small { font-size: 13px; color: var(--text-2); line-height: 1.5; }
+.vd__tick { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; border: 1.5px solid var(--line-d); }
+.vd__tick svg { width: 16px; height: 16px; fill: transparent; stroke: var(--text-2); stroke-width: 1.2; transition: fill 160ms ease; }
+.vd__team.is-on { border-color: var(--lime); background: rgba(217, 227, 103, .1); }
+.vd__team.is-on .vd__tick { background: var(--lime); border-color: var(--lime); }
+.vd__team.is-on .vd__tick svg { fill: var(--ink); stroke: none; }
+.vd__team.is-off { opacity: .45; cursor: not-allowed; }
+.vd__team:active:not(.is-off) { transform: scale(.985); }
+.vd__team:has(input:focus-visible) { outline: 2px solid var(--lime); outline-offset: 3px; }
+.vd__team.is-pop .vd__tick { animation: vdPop 420ms var(--ease-out); }
+@media (hover: hover) and (pointer: fine) { .vd__team:not(.is-off):not(.is-on):hover { border-color: var(--aqua); } }
+
+.vd__done { display: grid; gap: 14px; justify-items: center; text-align: center; padding-top: 6px; }
+.vd__done .vd__me { justify-self: stretch; text-align: left; }
+.vd__burst { position: relative; width: 120px; height: 120px; display: grid; place-items: center; }
+.vd__big { display: grid; place-items: center; width: 88px; height: 88px; border-radius: 50%; background: var(--lime); }
+.vd__big svg { width: 44px; height: 44px; fill: var(--ink); }
+.vd__burst i { position: absolute; left: 50%; top: 50%; width: 18px; height: 18px; margin: -9px; opacity: 0; }
+.vd__burst i svg { width: 100%; height: 100%; fill: var(--lime); }
+.vd__burst i:nth-child(even) svg { fill: var(--aqua); }
+.vd__done.is-fresh .vd__big { animation: vdBeat 700ms var(--ease-out) both; }
+.vd__done.is-fresh .vd__burst i { animation: vdFly 900ms var(--ease-out) 120ms both; }
+.vd__picked { display: grid; gap: 8px; width: 100%; margin: 0; padding: 0; list-style: none; }
+.vd__picked li { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 12px; background: var(--card); font-family: var(--f-head); font-weight: 700; font-size: 17px; text-align: left; }
+.vd__picked svg { width: 16px; height: 16px; fill: var(--lime); flex: none; }
+.vd__done.is-fresh .vd__picked li { animation: riseIn 420ms var(--ease-out) both; }
+.vd__done.is-fresh .vd__picked li:nth-child(2) { animation-delay: 80ms; }
+.vd__done.is-fresh .vd__picked li:nth-child(3) { animation-delay: 160ms; }
+.vd__done .vd__acts { justify-content: center; }
+.vd__pane { animation: edIn 260ms var(--ease-out); }
+
+@keyframes vdPop { 0% { transform: scale(.6); } 60% { transform: scale(1.18); } 100% { transform: scale(1); } }
+@keyframes vdBeat { 0% { transform: scale(.4); opacity: 0; } 55% { transform: scale(1.12); opacity: 1; } 75% { transform: scale(.96); } 100% { transform: scale(1); } }
+@keyframes vdFly {
+  0% { opacity: 0; transform: rotate(var(--a)) translateY(0) scale(.4); }
+  25% { opacity: 1; }
+  100% { opacity: 0; transform: rotate(var(--a)) translateY(calc(var(--d) * -1)) scale(var(--s)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vd__pane, .vd__dots i.is-on, .vd__team.is-pop .vd__tick, .vd__done.is-fresh .vd__big, .vd__done.is-fresh .vd__picked li { animation: none !important; }
+  .vd__burst i { display: none; }
+}
+@media (max-width: 520px) {
+  .vd__steps li { flex-direction: column; gap: 4px; padding: 8px 4px; font-size: 13px; text-align: center; }
+  .vd__team { grid-template-columns: 52px 1fr 30px; gap: 10px; }
+  .vd__team img, .vd__thumb { width: 52px; height: 52px; }
+  .vd__acts .btn { flex: 1 1 auto; }
+}
+
+/* =====================================================================
+   2026-12-04 人氣賽道：像素小人依票數跑向終點，每週一更新
+   ===================================================================== */
+.race { margin-top: clamp(20px, 3vw, 28px); padding: clamp(18px, 2.6vw, 28px); border-radius: var(--r-lg); background: var(--card-2); border: 1.5px solid var(--line-d); }
+.race__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; }
+.race__t { display: flex; align-items: center; gap: 10px; font-family: var(--f-head); font-weight: 700; font-size: clamp(20px, 2.2vw, 26px); color: var(--lime); letter-spacing: .06em; }
+.race__ico { width: 18px; height: 25px; fill: var(--lime); }
+.race__sub { font-size: 14px; color: var(--text-2); }
+.race__lanes { margin: 16px 0 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.lane { display: grid; grid-template-columns: 30px minmax(120px, 210px) 1fr 108px; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 14px; background: var(--card); }
+.lane__rk { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; background: var(--card-2); color: var(--aqua); font-family: var(--f-pixel); font-size: 15px; }
+.lane.is-first .lane__rk { background: var(--lime); color: var(--ink); }
+.lane__name { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; font-family: var(--f-head); font-weight: 700; font-size: 16px; color: var(--text); line-height: 1.35; }
+.lane__mv { font-family: var(--f-pixel); font-size: 12px; padding: 1px 6px; border-radius: 5px; }
+.lane__mv.is-up { background: rgba(217, 227, 103, .16); color: var(--lime); }
+.lane__mv.is-down { background: rgba(255, 158, 138, .14); color: #ffb3a3; }
+.lane__hot { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px 2px 6px; border-radius: 999px; background: #ff8a5c; color: var(--ink); font-family: var(--f-body); font-size: 12px; font-weight: 700; }
+.lane__fire { width: 10px; height: 12px; fill: var(--ink); transform-origin: 50% 100%; }
+.lane__track {
+  position: relative; height: 40px; border-radius: 10px; overflow: hidden;
+  background:
+    linear-gradient(90deg, rgba(238, 243, 210, .22) 50%, transparent 0) 0 50% / 14px 2px repeat-x,
+    var(--card-2);
+}
+.lane__runner { position: absolute; left: 6px; bottom: 6px; width: 24px; height: 24px; transition: left 1400ms cubic-bezier(.22, .8, .24, 1); }
+.race.is-in .lane__runner { left: calc(6px + (100% - 58px) * var(--k)); }
+.lane__f { position: absolute; inset: 0; width: 100%; height: 100%; fill: var(--aqua); }
+.lane.is-first .lane__f, .lane.is-first .lane__crown { fill: var(--lime); }
+.lane__f--b { opacity: 0; }
+/* 循環賽跑：每一圈大家一起從起點出發，跑到自己的票數位置，停一下後淡出，再從起點重跑 */
+.race.is-in .lane__runner { animation: lap 5200ms linear infinite, jog 480ms steps(1, end) infinite; }
+.race.is-in .lane.is-first .lane__runner { animation: lap 5200ms linear infinite, hop 960ms var(--ease-out) infinite; }
+.race.is-in .lane__f--a { animation: runA 240ms steps(1, end) infinite; }
+.race.is-in .lane__f--b { animation: runB 240ms steps(1, end) infinite; }
+.lane__crown { position: absolute; left: 4px; top: -9px; width: 14px; height: 6px; }
+.lane__flag { position: absolute; right: 8px; bottom: 6px; width: 15px; height: 21px; fill: var(--text-2); }
+.lane.is-first .lane__flag { fill: var(--lime); }
+.lane__v { display: block; color: var(--text-2); font-size: 13px; line-height: 1.3; text-align: right; white-space: nowrap; }
+.lane__v b { font-family: var(--f-pixel); font-weight: 400; font-size: 22px; color: var(--text); font-variant-numeric: tabular-nums; }
+.lane.is-first .lane__v b { color: var(--lime); }
+.lane__v b { margin-right: 3px; }
+.lane__v small { display: block; font-size: 12px; color: var(--lime); }
+.lane.is-hot .lane__fire { animation: flicker 900ms ease-in-out infinite alternate; }
+.lane.is-hot { box-shadow: inset 0 0 0 1.5px rgba(255, 138, 92, .55); }
+
+@keyframes runA { 0% { opacity: 1; } 50% { opacity: 0; } }
+@keyframes runB { 0% { opacity: 0; } 50% { opacity: 1; } }
+@keyframes lap {
+  0% { left: 6px; opacity: 0; animation-timing-function: cubic-bezier(.22, .8, .24, 1); }
+  3% { opacity: 1; }
+  34% { left: calc(6px + (100% - 58px) * var(--k)); }
+  84% { left: calc(6px + (100% - 58px) * var(--k)); opacity: 1; }
+  94%, 100% { left: calc(6px + (100% - 58px) * var(--k)); opacity: 0; }
+}
+@keyframes jog { 0% { translate: 0 0; } 50% { translate: 0 -2px; } }
+@keyframes hop { 0%, 60%, 100% { translate: 0 0; } 30% { translate: 0 -7px; } }
+@keyframes flicker { from { transform: scaleY(.85) rotate(-4deg); } to { transform: scaleY(1.08) rotate(4deg); } }
+
+@media (max-width: 699px) {
+  .lane { grid-template-columns: 30px 1fr auto; grid-template-areas: "rk name v" "track track track"; gap: 8px 10px; padding: 10px 12px 12px; }
+  .lane__rk { grid-area: rk; }
+  .lane__name { grid-area: name; }
+  .lane__v { grid-area: v; }
+  .lane__track { grid-area: track; height: 36px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lane__runner { transition: none; }
+  .race.is-in .lane__f--a, .race.is-in .lane__f--b, .race.is-in .lane__runner, .race.is-in .lane.is-first .lane__runner, .lane.is-hot .lane__fire { animation: none !important; }
+  .race.is-in .lane__runner { left: calc(6px + (100% - 58px) * var(--k)); opacity: 1; }
+}
+html.shot .lane__runner { transition: none; }

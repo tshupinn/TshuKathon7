@@ -375,6 +375,82 @@
   }
   var votePreview = /[?&]preview=vote\b/.test(location.search);
   function teamsReady() { return V.teams.some(function (x) { return !isTBD(x.name); }); }
+  /* ---------- 人氣賽道：像素小人依票數往終點跑（每週一更新） ---------- */
+  function rankOf(list, key) {
+    return list.map(function (x) { return 1 + list.filter(function (y) { return (y[key] || 0) > (x[key] || 0); }).length; });
+  }
+  // 像素圖：每一列字串，# 是填色格
+  function pxArt(lines, cls) {
+    var r = '';
+    lines.forEach(function (line, y) { for (var x = 0; x < line.length; x++) if (line[x] === '#') r += '<rect x="' + x + '" y="' + y + '" width="1" height="1"/>'; });
+    return '<svg class="' + cls + '" viewBox="0 0 ' + lines[0].length + ' ' + lines.length + '" aria-hidden="true" shape-rendering="crispEdges">' + r + '</svg>';
+  }
+  var RUN_A = ['..###....', '..###....', '...#.....', '.#####...', '#.###.#..', '..###....', '..#.#....', '.#...#...', '#.....#..'];
+  var RUN_B = ['..###....', '..###....', '...#.....', '..####...', '..###....', '.####....', '..##.....', '..#.#....', '..#..#...'];
+  var CROWN = ['#..#..#', '#######', '#######'];
+  var FLAG = ['#.#.#', '.#.#.', '#.#.#', '.#.#.', '#....', '#....', '#....'];
+  var FLAME = ['..#..', '.##..', '.###.', '#####', '##.##', '.###.'];
+  function raceHtml(teams) {
+    var max = Math.max.apply(null, teams.map(function (x) { return x.votes || 0; }).concat([1]));
+    var rk = rankOf(teams, 'votes');
+    var hasPrev = teams.some(function (x) { return typeof x.prev === 'number' && x.prev > 0; });
+    var prk = rankOf(teams, 'prev');
+    var deltas = teams.map(function (x) { return (x.votes || 0) - (x.prev || 0); });
+    var hot = hasPrev ? Math.max.apply(null, deltas) : 0;
+    return '<div class="race" aria-labelledby="race-h">' +
+      '<div class="race__head"><h3 id="race-h" class="race__t">' + pxArt(FLAG, 'race__ico') + '人氣賽道</h3>' +
+        '<p class="race__sub">每週一更新票數，看看誰衝最快！</p></div>' +
+      '<ol class="race__lanes">' + teams.map(function (x, i) {
+        var k = (x.votes || 0) / max, move = hasPrev ? prk[i] - rk[i] : 0;
+        var chg = !hasPrev ? '' : move > 0 ? '<small class="lane__mv is-up" aria-label="名次上升 ' + move + '">▲' + move + '</small>'
+          : move < 0 ? '<small class="lane__mv is-down" aria-label="名次下降 ' + (-move) + '">▼' + (-move) + '</small>' : '';
+        var isHot = hasPrev && hot > 0 && deltas[i] === hot;
+        return '<li class="lane' + (rk[i] === 1 ? ' is-first' : '') + (isHot ? ' is-hot' : '') + '" style="--k:' + k.toFixed(4) + '">' +
+          '<span class="lane__rk">' + rk[i] + '</span>' +
+          '<span class="lane__name">' + esc(x.name) + chg + (isHot ? '<span class="lane__hot">' + pxArt(FLAME, 'lane__fire') + '本週最熱</span>' : '') + '</span>' +
+          '<span class="lane__track"><span class="lane__runner">' +
+            (rk[i] === 1 ? pxArt(CROWN, 'lane__crown') : '') + pxArt(RUN_A, 'lane__f lane__f--a') + pxArt(RUN_B, 'lane__f lane__f--b') +
+          '</span>' + pxArt(FLAG, 'lane__flag') + '</span>' +
+          '<span class="lane__v"><b class="js-count" data-n="' + (x.votes || 0) + '">' + (x.votes || 0).toLocaleString('zh-TW') + '</b>票' +
+            (hasPrev && deltas[i] > 0 ? '<small>本週 +' + deltas[i].toLocaleString('zh-TW') + '</small>' : '') + '</span>' +
+        '</li>';
+      }).join('') + '</ol></div>';
+  }
+  function wireRace() {
+    var box = $('.race'); if (!box) return;
+    var go = function () {
+      if (box.classList.contains('is-in')) return;
+      box.classList.add('is-in');
+      if (reduce) return;
+      $$('.js-count', box).forEach(function (el) {
+        var n = +el.getAttribute('data-n'), t0 = performance.now(), dur = 1400;
+        (function step(t) {
+          var p = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - p, 3);
+          el.textContent = Math.round(n * e).toLocaleString('zh-TW');
+          if (p < 1) requestAnimationFrame(step);
+        })(t0);
+      });
+    };
+    if (reduce || !('IntersectionObserver' in window)) { go(); return; }
+    $$('.js-count', box).forEach(function (el) { el.textContent = '0'; });
+    var io = new IntersectionObserver(function (es) { if (es[0].isIntersecting) { go(); io.disconnect(); } }, { threshold: 0.35 });
+    io.observe(box);
+  }
+  // 投票方式：web＝官網投票、form＝備案 Google 表單、demo＝預覽模式示意、''＝還不能投
+  function voteMode() {
+    var open = voteState().k === 'open';
+    if (open && !isTBD(V.apiUrl) && !isTBD(V.clientId)) return 'web';
+    if (open && !isTBD(V.voteUrl) && !isTBD(V.teamField)) return 'form';
+    return votePreview ? 'demo' : '';
+  }
+  function voteBtn(x, mode, cls) {
+    if (mode === 'web' || mode === 'demo') return '<button class="' + cls + '" type="button" data-vote="' + esc(x.id) + '">投給這隊</button>';
+    if (mode === 'form') {
+      var u = V.voteUrl.split('#')[0];
+      return '<a class="' + cls + '" href="' + esc(u + (u.indexOf('?') > -1 ? '&' : '?') + encodeURIComponent(V.teamField) + '=' + encodeURIComponent(x.name)) + '" target="_blank" rel="noopener">投給這隊</a>';
+    }
+    return '<a class="' + cls + '" aria-disabled="true">投給這隊</a>';
+  }
   function drawVote() {
     var st = voteState();
     // 01.04 前：只顯示 Coming soon，不露出隊伍卡片
@@ -393,21 +469,20 @@
     var source = (votePreview && !teamsReady()) ? V.demoTeams : V.teams;
     var teams = source.slice();
     var hasVotes = teams.some(function (x) { return typeof x.votes === 'number'; });
+    // 依票數高到低排；同票維持原本隊伍順序，名次並列
     if (hasVotes) teams.sort(function (a, b) { return (b.votes || 0) - (a.votes || 0); });
-    var canVote = st.k === 'open' && !isTBD(V.voteUrl) && !isTBD(V.teamField);
-    var fakeVote = votePreview && !canVote;
-    function voteLink(x) {
-      var u = V.voteUrl.split('#')[0];
-      return u + (u.indexOf('?') > -1 ? '&' : '?') + encodeURIComponent(V.teamField) + '=' + encodeURIComponent(x.name);
-    }
+    var cardRk = rankOf(teams, 'votes');
+    var mode = voteMode();
     $('#vote-body').innerHTML =
       secHead('vote-h', V.title, '', 'VOTE', 'p-heart') +
       (votePreview ? '<p class="preview-note">' + icon('i-glasses', '') + '<span>預覽模式：只有網址加上 ?preview=vote 才看得到，正式頁面 01.04 前顯示 Coming soon。' + (teamsReady() ? '' : '卡片為示意內容。') + '</span></p>' : '') +
       '<div class="vote-status"><div class="vote-status__state"><b>' + esc(st.label) + '</b><span class="vote-status__pill">' + esc(st.pill) + '</span></div>' +
         '<ul>' + V.rules.map(function (r) { return '<li>' + icon('i-play', '') + '<span>' + esc(r) + '</span></li>'; }).join('') + '</ul>' +
+        (mode === 'web' || mode === 'demo' ? '<button class="btn btn--lime vote-status__go" type="button" data-vote="">' + icon('p-heart', 'btn__heart') + '我要投票</button>' : '') +
         '<p class="vote-status__upd">最後更新：' + t(V.updatedAt) + '</p></div>' +
       (V.social ? '<div class="vote-social"><div><p class="vote-social__t">' + icon('p-heart', '') + esc(V.social.title) + '</p><p class="vote-social__d">' + esc(V.social.text) + '</p></div>' +
         '<div class="vote-social__btns"><a class="btn btn--line btn--sm" data-link="facebook" target="_blank" rel="noopener">追蹤 Facebook</a><a class="btn btn--line btn--sm" data-link="instagram" target="_blank" rel="noopener">追蹤 Instagram</a></div></div>' : '') +
+      (hasVotes ? raceHtml(teams) : '') +
       '<div class="teams">' + teams.map(function (x, i) {
         var slogan = x.slogan || x.work, intro = x.intro || x.summary;
         var cover = x.cover ? '<img src="' + esc(x.cover) + '" alt="' + esc(x.name) + ' 作品介紹圖" loading="lazy">'
@@ -416,17 +491,18 @@
         return '<article class="team">' +
           '<button class="team__cover" type="button" data-team="' + esc(x.id) + '" aria-label="看 ' + esc(x.name) + ' 的作品">' + cover +
             '<span class="team__zoom">' + icon('i-glasses', '') + '看作品</span></button>' +
-          '<div class="team__body"><div class="team__head">' + (hasVotes ? '<span class="team__no">#' + (i + 1) + '</span>' : '') + '<h3 class="team__name">' + t(x.name) + '</h3>' + votes + '</div>' +
+          '<div class="team__body"><div class="team__head">' + (hasVotes ? '<span class="team__no">#' + cardRk[i] + '</span>' : '') + '<h3 class="team__name">' + t(x.name) + '</h3>' + votes + '</div>' +
           '<p class="team__slogan">' + t(slogan) + '</p>' +
           '<p class="team__intro">' + t(intro) + '</p>' +
           '<div class="team__btns"><button class="btn btn--paper btn--sm" type="button" data-team="' + esc(x.id) + '">看完整介紹</button>' +
-          '<a class="btn btn--ink btn--sm"' + (canVote ? ' href="' + esc(voteLink(x)) + '" target="_blank" rel="noopener"' : fakeVote ? ' href="#vote" title="預覽：正式上線後會開啟 Google 投票表單"' : ' aria-disabled="true"') + '>投給這隊</a></div>' +
+          voteBtn(x, mode, 'btn btn--ink btn--sm') + '</div>' +
           '<div class="share" data-share="' + esc(x.id) + '" data-name="' + esc(x.name) + '"><span class="share__k">分享催票</span>' +
             '<a class="share__b" data-net="fb" target="_blank" rel="noopener">Facebook</a>' +
             '<button class="share__b" type="button" data-net="ig">Instagram</button></div>' +
           '</div></article>';
       }).join('') + '</div>';
     wireShare();
+    wireRace();
     wireLinks($('#vote-body'));
     if (window.cjkBreak) window.cjkBreak($('#vote-body'));
   }
@@ -457,25 +533,302 @@
   if (!isTBD(V.dataUrl)) {
     fetch(V.dataUrl).then(function (r) { return r.json(); }).then(function (d) {
       if (d.updatedAt) V.updatedAt = d.updatedAt;
-      (d.teams || []).forEach(function (u) { V.teams.forEach(function (x) { if ((x.id === u.id || x.name === u.name) && typeof u.votes === 'number') x.votes = u.votes; }); });
+      (d.teams || []).forEach(function (u) { V.teams.forEach(function (x) { if ((x.id === u.id || x.name === u.name) && typeof u.votes === 'number') { x.votes = u.votes; if (typeof u.prev === 'number') x.prev = u.prev; } }); });
       drawVote();
     }).catch(function () {});
   }
+  /* =================== 人氣獎投票視窗（官網投票） ===================
+     流程：Google 登入 → 基本資料 → 勾 3 隊 → 投票完成。
+     預覽模式（?preview=vote 且還沒填 apiUrl）用示意帳號、資料只存在這台電腦，不會送出。 */
+  var VD = (function () {
+    var IDS = ['參賽學生', '在校學生（親友團）', '社會人士（親友團）'], SCHOOL = '在校學生（親友團）';
+    var SRC = ['Facebook', 'Instagram', '朋友分享（LINE 等）', '厝客松官網', '其他'];
+    var MAX = 3;
+    var box, gisLoading = null;
+    var st = { step: 1, cred: '', user: null, voted: null, a: { identity: '', school: '', name: '', source: '', other: '' }, picks: [], busy: false, err: '' };
+    var demo = function () { return voteMode() === 'demo'; };
+    var inApp = /FBAN|FBAV|FB_IAB|Instagram|Line\//i.test(navigator.userAgent);
+    function list() { return (votePreview && !teamsReady()) ? V.demoTeams : V.teams.filter(function (x) { return !isTBD(x.name); }); }
+    function nameOf(id) { var x = list().filter(function (k) { return k.id === id; })[0]; return x ? x.name : id; }
+
+    /* ---------- 和後台溝通 ---------- */
+    function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+    function api(req, tries) {
+      if (demo()) return demoApi(req);
+      req.credential = st.cred;
+      tries = tries || 0;
+      return fetch(V.apiUrl, { method: 'POST', body: JSON.stringify(req) })
+        .then(function (r) { return r.json(); })
+        .catch(function () { return { ok: false, code: 'net', msg: '連線不穩，請再按一次' }; })
+        .then(function (d) {
+          // 人多排隊時自動重試，最多 4 次
+          if (d.code === 'busy' && tries < 4) { st.err = '投票人數較多，正在幫你排隊重試…'; draw(); return wait(1500 + tries * 1500 + Math.random() * 1000).then(function () { return api(req, tries + 1); }); }
+          return d;
+        });
+    }
+    function demoApi(req) {
+      var KEY = 'tsk7-vote-demo', db = {};
+      try { db = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
+      var me = db[st.user.email] || null;
+      return wait(650).then(function () {
+        if (req.action === 'me') return { ok: true, voted: me };
+        if (me) return { ok: false, code: 'already', msg: '這個帳號已經投過票囉', voted: me };
+        var d = new Date(), p = function (n) { return (n < 10 ? '0' : '') + n; };
+        me = { at: d.getFullYear() + '/' + p(d.getMonth() + 1) + '/' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()), teams: req.answers.teams };
+        db[st.user.email] = me;
+        try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) {}
+        return { ok: true, voted: me };
+      });
+    }
+
+    /* ---------- Google 登入 ---------- */
+    function loadGis() {
+      if (window.google && google.accounts && google.accounts.id) return Promise.resolve();
+      if (gisLoading) return gisLoading;
+      gisLoading = new Promise(function (ok, no) {
+        var s = document.createElement('script');
+        s.src = 'https://accounts.google.com/gsi/client'; s.async = true;
+        s.onload = ok; s.onerror = function () { gisLoading = null; no(); };
+        document.head.appendChild(s);
+      });
+      return gisLoading;
+    }
+    function jwtUser(tok) {
+      try {
+        var b = tok.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+        var p = JSON.parse(decodeURIComponent(atob(b).split('').map(function (c) { return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2); }).join('')));
+        return { name: p.name || '', email: p.email || '', pic: p.picture || '' };
+      } catch (e) { return { name: '', email: '', pic: '' }; }
+    }
+    function signedIn(cred, user) {
+      st.cred = cred; st.user = user; st.busy = true; st.err = ''; draw();
+      api({ action: 'me' }).then(function (d) {
+        st.busy = false;
+        if (!d.ok) { st.err = d.msg || '登入失敗，請再試一次'; st.cred = ''; st.user = null; st.step = 1; draw(); return; }
+        if (d.voted) { st.voted = d.voted; st.step = 4; } else st.step = st.a.identity && st.a.name ? 3 : 2;
+        draw();
+      });
+    }
+    function mountGis() {
+      var slot = $('.vd__gis', box); if (!slot) return;
+      if (demo()) {
+        slot.innerHTML = '<button class="btn btn--paper vd__fake" type="button">' + icon('p-spark', 'btn__heart') + '（預覽）用示意帳號登入</button>';
+        $('.vd__fake', slot).addEventListener('click', function () { signedIn('demo', { name: '示意使用者', email: 'demo@example.com', pic: '' }); });
+        return;
+      }
+      slot.innerHTML = '<p class="vd__hint">正在載入 Google 登入…</p>';
+      loadGis().then(function () {
+        google.accounts.id.initialize({
+          client_id: V.clientId, ux_mode: 'popup', auto_select: false, cancel_on_tap_outside: true, context: 'signin',
+          callback: function (r) { if (r && r.credential) signedIn(r.credential, jwtUser(r.credential)); }
+        });
+        slot.innerHTML = '';
+        google.accounts.id.renderButton(slot, { type: 'standard', theme: 'outline', size: 'large', shape: 'pill', text: 'signin_with', logo_alignment: 'left', locale: 'zh-TW', width: Math.min(320, slot.clientWidth || 300) });
+      }).catch(function () {
+        slot.innerHTML = '<p class="vd__err">Google 登入載入失敗。請確認網路連線，或改用 Chrome／Safari 開啟這個網頁再試一次。</p>';
+      });
+    }
+
+    /* ---------- 畫面 ---------- */
+    function stepsBar() {
+      var names = ['登入', '基本資料', '選 3 隊'];
+      return '<ol class="vd__steps" aria-label="投票步驟">' + names.map(function (n, i) {
+        var k = i + 1, cls = st.step > k ? 'is-done' : st.step === k ? 'is-on' : '';
+        return '<li class="' + cls + '"' + (st.step === k ? ' aria-current="step"' : '') + '><b>' + k + '</b>' + n + '</li>';
+      }).join('') + '</ol>';
+    }
+    function userChip() {
+      if (!st.user) return '';
+      return '<div class="vd__me">' + (st.user.pic ? '<img src="' + esc(st.user.pic) + '" alt="" width="32" height="32" referrerpolicy="no-referrer">' : '<span class="vd__av">' + icon('p-team', '') + '</span>') +
+        '<p><b>' + esc(st.user.name || '已登入') + '</b><small>' + esc(st.user.email) + '</small></p>' +
+        (st.step < 4 ? '<button class="vd__link" type="button" data-vd="switch">換帳號</button>' : '') + '</div>';
+    }
+    function errLine() { return st.err ? '<p class="vd__err" role="alert">' + esc(st.err) + '</p>' : ''; }
+    function pane1() {
+      return '<h3 id="vd-title" class="vd__h">先用 Google 帳號登入</h3>' +
+        '<p class="vd__p">每個帳號投一次，一次投給 <b>3 個不同隊伍</b>。登入只會取得你的姓名與信箱，用於計票與親友團抽獎核對身分。</p>' +
+        (inApp && !demo() ? '<div class="vd__warn">' + icon('i-glasses', '') + '<p>你正在 IG／FB／LINE 的內建瀏覽器，Google 可能會擋住登入。請點右上角「⋯」選擇<b>「用瀏覽器開啟」</b>再投票。<button class="vd__link" type="button" data-vd="copy">複製網址</button></p></div>' : '') +
+        '<div class="vd__gis"></div>' + errLine() +
+        '<p class="vd__fine">登入即表示你同意<a href="privacy.html" target="_blank" rel="noopener">投票個資說明</a>。</p>';
+    }
+    function radios(name, opts, val) {
+      return '<div class="vd__chips">' + opts.map(function (o) {
+        return '<label class="vd__chip"><input type="radio" name="' + name + '" value="' + esc(o) + '"' + (val === o ? ' checked' : '') + '><span>' + esc(o) + '</span></label>';
+      }).join('') + '</div>';
+    }
+    function pane2() {
+      var a = st.a;
+      return '<h3 id="vd-title" class="vd__h">填寫基本資料</h3>' + userChip() +
+        '<form class="vd__form" novalidate>' +
+          '<fieldset class="vd__q"><legend>1. 請問您目前的身分是？<em>必填</em></legend>' + radios('identity', IDS, a.identity) + '</fieldset>' +
+          '<div class="vd__q vd__school"' + (a.identity === SCHOOL ? '' : ' hidden') + '><label for="vd-school">2. 請問您的學校及科系是？<em>必填</em></label>' +
+            '<input id="vd-school" name="school" maxlength="100" autocomplete="organization" placeholder="例如：國立臺北科技大學 建築系" value="' + esc(a.school) + '"></div>' +
+          '<div class="vd__q"><label for="vd-name">' + (a.identity === SCHOOL ? '3' : '2') + '. 您的姓名？<em>必填</em></label>' +
+            '<input id="vd-name" name="name" maxlength="40" autocomplete="name" value="' + esc(a.name) + '">' +
+            '<small>＊姓名僅供抽獎活動時使用～方便中獎時核對身分！</small></div>' +
+          '<fieldset class="vd__q"><legend>你從哪裡看到這次投票？<em class="is-opt">選填</em></legend>' + radios('source', SRC, a.source) +
+            '<input class="vd__other" name="other" maxlength="30" placeholder="請說明" value="' + esc(a.other) + '"' + (a.source === '其他' ? '' : ' hidden') + '></fieldset>' +
+          errLine() +
+          '<div class="vd__acts"><button class="btn btn--ink" type="submit">下一步：選 3 隊' + icon('p-arrow', 'btn__arrow') + '</button></div>' +
+        '</form>';
+    }
+    function pane3() {
+      var n = st.picks.length, full = n >= MAX;
+      return '<h3 id="vd-title" class="vd__h">選出你支持的 3 隊</h3>' +
+        '<p class="vd__count" aria-live="polite"><span class="vd__dots" aria-hidden="true">' + [0, 1, 2].map(function (i) { return '<i class="' + (i < n ? 'is-on' : '') + '">' + icon('p-heart', '') + '</i>'; }).join('') + '</span>' +
+          (full ? '選好了！確認後按下投票' : '已選 <b>' + n + '</b> / ' + MAX + ' 隊，還差 ' + (MAX - n) + ' 隊') + '</p>' +
+        '<div class="vd__teams">' + list().map(function (x) {
+          var on = st.picks.indexOf(x.id) > -1;
+          return '<label class="vd__team' + (on ? ' is-on' : '') + (full && !on ? ' is-off' : '') + '">' +
+            '<input type="checkbox" value="' + esc(x.id) + '"' + (on ? ' checked' : '') + (full && !on ? ' disabled' : '') + '>' +
+            (x.cover ? '<img src="' + esc(x.cover) + '" alt="" loading="lazy">' : '<span class="vd__thumb">' + icon('p-team', '') + '</span>') +
+            '<span class="vd__tt"><b>' + esc(x.name) + '</b><small>' + esc(x.slogan || '') + '</small></span>' +
+            '<span class="vd__tick" aria-hidden="true">' + icon('p-heart', '') + '</span></label>';
+        }).join('') + '</div>' + errLine() +
+        '<p class="vd__fine">送出後無法修改，請確認後再投票。</p>' +
+        '<div class="vd__acts"><button class="btn btn--line" type="button" data-vd="back">上一步</button>' +
+          '<button class="btn btn--ink vd__send" type="button" data-vd="send"' + (full && !st.busy ? '' : ' disabled') + '>' + (st.busy ? '投票中…' : '確認投票') + '</button></div>';
+    }
+    function pane4() {
+      var v = st.voted || { teams: [] }, fresh = st.fresh;
+      return '<div class="vd__done' + (fresh ? ' is-fresh' : '') + '">' +
+          '<div class="vd__burst" aria-hidden="true">' + (fresh ? new Array(14).join('.').split('.').map(function (_, i) { return '<i style="--a:' + (i * 360 / 14) + 'deg;--d:' + (60 + (i % 3) * 22) + 'px;--s:' + (0.7 + (i % 4) * 0.15) + '">' + icon('p-heart', '') + '</i>'; }).join('') : '') +
+            '<span class="vd__big">' + icon('p-heart', '') + '</span></div>' +
+          '<h3 id="vd-title" class="vd__h">' + (fresh ? '投票完成，謝謝你的支持！' : '這個帳號已經投過票囉') + '</h3>' + userChip() +
+          '<p class="vd__p">你投給了：</p><ol class="vd__picked">' + v.teams.map(function (n) { return '<li>' + icon('p-heart', '') + esc(n) + '</li>'; }).join('') + '</ol>' +
+          (v.at ? '<p class="vd__fine">投票時間：' + esc(v.at) + '</p>' : '') +
+          '<p class="vd__p">票數每週一更新，2027.01.16 公布最終結果。把投票頁分享給朋友，一起幫隊伍加油！</p>' +
+          '<div class="vd__acts"><button class="btn btn--lime" type="button" data-vd="share">' + icon('p-heart', 'btn__heart') + '分享投票頁</button>' +
+            '<button class="btn btn--line" type="button" data-vd="close">關閉</button></div>' +
+          (demo() ? '<button class="vd__link" type="button" data-vd="reset">（預覽）清除示意投票，重新測試一次</button>' : '') +
+        '</div>';
+    }
+    function draw() {
+      var pane = st.step === 1 ? pane1() : st.step === 2 ? pane2() : st.step === 3 ? pane3() : pane4();
+      $('.vd__body', box).innerHTML = (st.step < 4 ? stepsBar() : '') + '<div class="vd__pane" data-step="' + st.step + '">' + pane + '</div>' +
+        (demo() ? '<p class="vd__demo">預覽模式：示意流程，資料不會送出。</p>' : '');
+      if (st.step === 1 && !st.busy) mountGis();
+      if (st.step === 1 && st.busy) $('.vd__gis', box).innerHTML = '<p class="vd__hint">確認登入中…</p>';
+      if (st.step === 4 && st.fresh) st.fresh = false;
+    }
+    function go(step) {
+      st.step = step; st.err = ''; draw();
+      var f = $('.vd__pane input:not([type=hidden]), .vd__pane button', box);
+      if (step !== 1 && f && fine) f.focus({ preventScroll: true });
+      box.scrollTop = 0;
+    }
+
+    /* ---------- 互動 ---------- */
+    function build() {
+      box = document.createElement('dialog');
+      box.className = 'dlg vd'; box.setAttribute('aria-labelledby', 'vd-title');
+      box.innerHTML = '<div class="dlg__in vd__in"><button class="dlg__close" type="button" aria-label="關閉" data-vd="close"><svg aria-hidden="true"><use href="#i-pixel-x"/></svg></button>' +
+        '<p class="vd__k">' + icon('p-heart', '') + '網路人氣獎投票</p><div class="vd__body"></div></div>';
+      document.body.appendChild(box);
+      box.addEventListener('click', function (e) {
+        if (e.target === box) { box.close(); return; }
+        var b = e.target.closest('[data-vd]'); if (!b) return;
+        var k = b.getAttribute('data-vd');
+        if (k === 'close') box.close();
+        else if (k === 'back') go(2);
+        else if (k === 'switch') {
+          if (window.google && google.accounts && google.accounts.id) google.accounts.id.disableAutoSelect();
+          st.cred = ''; st.user = null; st.voted = null; go(1);
+        }
+        else if (k === 'copy') copy(location.href.split('#')[0] + '#vote', b, '已複製');
+        else if (k === 'share') share(b);
+        else if (k === 'send') send();
+        else if (k === 'reset') {
+          try { localStorage.removeItem('tsk7-vote-demo'); } catch (err) {}
+          st = { step: 1, cred: '', user: null, voted: null, a: { identity: '', school: '', name: '', source: '', other: '' }, picks: [], busy: false, err: '' };
+          go(1);
+        }
+      });
+      box.addEventListener('change', function (e) {
+        var el = e.target;
+        if (el.name === 'identity') {
+          st.a.identity = el.value; st.err = ''; keep(); draw();
+          var nx = el.value === SCHOOL ? $('#vd-school', box) : $('[name=identity]:checked', box);
+          if (nx) nx.focus({ preventScroll: true });
+        }
+        else if (el.name === 'source') { st.a.source = el.value; var o = $('.vd__other', box); o.hidden = el.value !== '其他'; if (!o.hidden) o.focus(); }
+        else if (el.type === 'checkbox') {
+          var i = st.picks.indexOf(el.value);
+          if (el.checked && i < 0 && st.picks.length < MAX) st.picks.push(el.value);
+          if (!el.checked && i > -1) st.picks.splice(i, 1);
+          st.err = ''; draw();
+          var lab = $('.vd__team input[value="' + (window.CSS && CSS.escape ? CSS.escape(el.value) : el.value) + '"]', box);
+          if (lab) { lab.focus({ preventScroll: true }); if (el.checked && !reduce) lab.parentNode.classList.add('is-pop'); }
+        }
+      });
+      box.addEventListener('input', function (e) { if (e.target.closest('.vd__form')) keep(); });
+      box.addEventListener('submit', function (e) {
+        e.preventDefault(); keep();
+        var a = st.a;
+        st.err = !a.identity ? '請選擇身分' : (a.identity === SCHOOL && !a.school.trim()) ? '請填寫學校及科系' : !a.name.trim() ? '請填寫姓名' : '';
+        if (st.err) { draw(); var bad = !a.identity ? $('[name=identity]', box) : (a.identity === SCHOOL && !a.school.trim()) ? $('#vd-school', box) : $('#vd-name', box); if (bad) bad.focus(); return; }
+        go(3);
+      });
+    }
+    function keep() {
+      var f = $('.vd__form', box); if (!f) return;
+      ['school', 'name', 'other'].forEach(function (k) { var el = f.elements[k]; if (el) st.a[k] = el.value; });
+    }
+    function send() {
+      if (st.busy || st.picks.length !== MAX) return;
+      st.busy = true; st.err = ''; draw();
+      var a = st.a;
+      api({ action: 'vote', answers: {
+        identity: a.identity, school: a.identity === SCHOOL ? a.school.trim() : '', name: a.name.trim(),
+        source: a.source === '其他' ? (a.other.trim() ? '其他：' + a.other.trim() : '其他') : a.source,
+        teams: st.picks.map(nameOf)
+      } }).then(function (d) {
+        st.busy = false;
+        if (d.ok) { st.voted = d.voted; st.fresh = true; go(4); return; }
+        if (d.code === 'already') { st.voted = d.voted; go(4); return; }
+        if (d.code === 'login') { st.cred = ''; st.user = null; st.step = 1; st.err = d.msg; draw(); return; }
+        st.err = d.msg || '投票沒有成功，請再按一次'; draw();
+      });
+    }
+    function copy(text, btn, ok) {
+      var done = function () { var o = btn.textContent; btn.textContent = ok; setTimeout(function () { btn.textContent = o; }, 2000); };
+      if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, function () { window.prompt('複製這個網址', text); });
+      else window.prompt('複製這個網址', text);
+    }
+    function share(btn) {
+      var url = location.href.split('#')[0].split('?')[0] + '#vote';
+      var msg = '我投票支持了厝客松第七屆網路人氣獎的隊伍！每個帳號可以投 3 隊，一起來幫大家加油 👉 ';
+      if (navigator.share && window.matchMedia('(pointer: coarse)').matches) { navigator.share({ title: '厝客松網路人氣獎', text: msg, url: url }).catch(function () {}); return; }
+      copy(msg + url, btn, '已複製，貼到 IG 限動或 LINE 吧！');
+    }
+    return {
+      open: function (teamId) {
+        if (!box) build();
+        if (teamId && st.step < 4 && st.picks.indexOf(teamId) < 0 && st.picks.length < MAX && list().some(function (x) { return x.id === teamId; })) st.picks.push(teamId);
+        st.err = '';
+        draw();
+        if (box.showModal) box.showModal(); else box.setAttribute('open', '');
+      }
+    };
+  })();
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-vote]'); if (!b) return;
+    e.preventDefault();
+    var d = $('#dlg'); if (d && d.open) d.close();
+    VD.open(b.getAttribute('data-vote'));
+  });
   var dlg = $('#dlg');
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-team]'); if (!b) return;
     var x = V.teams.concat(V.demoTeams || []).filter(function (k) { return k.id === b.getAttribute('data-team'); })[0]; if (!x) return;
     var slogan = x.slogan || x.work, intro = x.intro || x.summary;
-    var canVote = voteState().k === 'open' && !isTBD(V.voteUrl) && !isTBD(V.teamField);
-    var fakeVote = votePreview && !canVote;
-    var link = canVote ? V.voteUrl.split('#')[0] + (V.voteUrl.indexOf('?') > -1 ? '&' : '?') + encodeURIComponent(V.teamField) + '=' + encodeURIComponent(x.name) : '';
     $('#dlg-body').innerHTML = '<div class="work">' +
       '<div class="work__img">' + (x.cover ? '<img src="' + esc(x.cover) + '" alt="' + esc(x.name) + ' 作品介紹圖">' : '<div class="dlg__ph">' + TBD + '</div>') + '</div>' +
       '<div class="work__txt"><p class="work__k">網路人氣獎｜參賽作品</p><h3 id="dlg-title" class="work__name">' + t(x.name) + '</h3>' +
         '<p class="work__slogan">' + t(slogan) + '</p>' +
         (typeof x.votes === 'number' ? '<p class="work__votes"><b>' + x.votes.toLocaleString('zh-TW') + '</b> 票</p>' : '') +
         '<h4 class="work__h">提案介紹</h4><p class="work__intro">' + t(intro) + '</p>' +
-        '<a class="btn btn--ink"' + (link ? ' href="' + esc(link) + '" target="_blank" rel="noopener"' : fakeVote ? ' href="#vote"' : ' aria-disabled="true"') + '>投給這隊</a>' +
+        voteBtn(x, voteMode(), 'btn btn--ink') +
       '</div></div>';
     if (window.cjkBreak) window.cjkBreak($('#dlg-body'));
     if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
