@@ -2301,3 +2301,32 @@ html.is-maint, html.is-maint body { overflow: hidden !important; }
   .race.is-in .lane__runner { left: calc(6px + (100% - 58px) * var(--k)); opacity: 1; }
 }
 html.shot .lane__runner { transition: none; }
+
+/* ---------- 作品圖放大鏡 ---------- */
+.work__zoom { position: relative; display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; border-radius: var(--r-md); }
+.work__zhint { position: absolute; right: 10px; bottom: 10px; display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px 7px 10px; border-radius: 999px; background: rgba(42, 43, 43, .82); color: var(--lime); font-size: 13px; font-weight: 700; line-height: 1; pointer-events: none; transition: transform 160ms var(--ease-out); }
+.work__zhint svg { width: 16px; height: 16px; }
+@media (hover: hover) { .work__zoom:hover .work__zhint { transform: scale(1.06); } }
+.work__zoom:active { transform: scale(.99); }
+.zv { width: 100vw; height: 100svh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: rgba(28, 29, 29, .96); color: #fff; overflow: hidden; }
+.zv::backdrop { background: rgba(28, 29, 29, .9); }
+.zv[open] { animation: dlgIn 220ms var(--ease-out); }
+.zv__stage { position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden; touch-action: none; cursor: zoom-in; padding: 64px 12px 92px; align-content: center; }
+.zv.is-zoomed .zv__stage { cursor: grab; }
+.zv.is-zoomed .zv__stage:active { cursor: grabbing; }
+.zv__img { max-width: calc(100vw - 24px); max-height: calc(100svh - 156px); width: auto; height: auto; border-radius: 6px; transform-origin: center center; will-change: transform; user-select: none; -webkit-user-select: none; -webkit-user-drag: none; }
+.zv__img.is-anim { transition: transform 220ms var(--ease-out); }
+.zv__tip { position: absolute; left: 16px; top: 18px; right: 76px; display: flex; align-items: center; gap: 8px; font-size: 13px; color: rgba(238, 243, 210, .72); pointer-events: none; transition: opacity 200ms; }
+.zv__tip svg { width: 16px; height: 16px; flex: none; color: var(--lime); }
+.zv.is-zoomed .zv__tip { opacity: 0; }
+.zv__bar { position: absolute; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; align-items: center; gap: 4px; padding: 6px; border-radius: 999px; background: var(--ink); border: 1.5px solid var(--line-d); }
+.zv__bar button { min-width: 44px; height: 44px; padding: 0 12px; border: 0; border-radius: 999px; background: transparent; color: var(--lime); font-size: 22px; font-weight: 700; line-height: 1; cursor: pointer; }
+.zv__bar .zv__fit { font-size: 14px; white-space: nowrap; word-break: keep-all; }
+.zv__bar button:active { transform: scale(.94); }
+@media (hover: hover) { .zv__bar button:hover { background: rgba(217, 227, 103, .14); } }
+.zv__pct { min-width: 52px; text-align: center; font-size: 14px; font-variant-numeric: tabular-nums; color: #fff; }
+.zv__x { position: absolute; right: 14px; top: 12px; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 12px; background: var(--lime); cursor: pointer; z-index: 2; }
+.zv__x svg { width: 18px; height: 18px; fill: var(--ink); }
+.zv__x:active { transform: scale(.95); }
+.zv :focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .zv[open] { animation: none !important; } .zv__img.is-anim { transition: none; } }

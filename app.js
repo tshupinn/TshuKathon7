@@ -369,13 +369,13 @@
   var V = S.vote;
   function voteState() {
     var now = new Date();
-    if (now < new Date(V.start)) return { k: 'soon', label: '投票尚未開始', pill: '01.04 開放投票' };
+    if (now < new Date(V.start)) return { k: 'soon', label: '投票尚未開始', pill: '01.04 18:00 開放投票' };
     if (now > new Date(V.end)) return { k: 'end', label: '投票已結束', pill: '最終結果' };
     return { k: 'open', label: '投票進行中', pill: '每帳號可投 3 票' };
   }
   var votePreview = /[?&]preview=vote\b/.test(location.search);
   function teamsReady() { return V.teams.some(function (x) { return !isTBD(x.name); }); }
-  /* ---------- 人氣賽道：像素小人依票數往終點跑（每週一更新） ---------- */
+  /* ---------- 人氣賽道：像素小人依票數往終點跑（即時票數） ---------- */
   function rankOf(list, key) {
     return list.map(function (x) { return 1 + list.filter(function (y) { return (y[key] || 0) > (x[key] || 0); }).length; });
   }
@@ -399,7 +399,7 @@
     var hot = hasPrev ? Math.max.apply(null, deltas) : 0;
     return '<div class="race" aria-labelledby="race-h">' +
       '<div class="race__head"><h3 id="race-h" class="race__t">' + pxArt(FLAG, 'race__ico') + '人氣賽道</h3>' +
-        '<p class="race__sub">每週一更新票數，看看誰衝最快！</p></div>' +
+        '<p class="race__sub">票數即時更新，看看誰衝最快！</p></div>' +
       '<ol class="race__lanes">' + teams.map(function (x, i) {
         var k = (x.votes || 0) / max, move = hasPrev ? prk[i] - rk[i] : 0;
         var chg = !hasPrev ? '' : move > 0 ? '<small class="lane__mv is-up" aria-label="名次上升 ' + move + '">▲' + move + '</small>'
@@ -453,7 +453,7 @@
   }
   function drawVote() {
     var st = voteState();
-    // 01.04 前：只顯示 Coming soon，不露出隊伍卡片
+    // 01.04 18:00 前：只顯示 Coming soon，不露出隊伍卡片
     if (st.k === 'soon' && !votePreview) {
       $('#vote-body').innerHTML =
         secHead('vote-h', V.title, '', 'VOTE', 'p-heart') +
@@ -475,7 +475,7 @@
     var mode = voteMode();
     $('#vote-body').innerHTML =
       secHead('vote-h', V.title, '', 'VOTE', 'p-heart') +
-      (votePreview ? '<p class="preview-note">' + icon('i-glasses', '') + '<span>預覽模式：只有網址加上 ?preview=vote 才看得到，正式頁面 01.04 前顯示 Coming soon。' + (teamsReady() ? '' : '卡片為示意內容。') + '</span></p>' : '') +
+      (votePreview ? '<p class="preview-note">' + icon('i-glasses', '') + '<span>預覽模式：只有網址加上 ?preview=vote 才看得到，正式頁面 01.04 18:00 前顯示 Coming soon。' + (teamsReady() ? '' : '卡片為示意內容。') + '</span></p>' : '') +
       '<div class="vote-status"><div class="vote-status__state"><b>' + esc(st.label) + '</b><span class="vote-status__pill">' + esc(st.pill) + '</span></div>' +
         '<ul>' + V.rules.map(function (r) { return '<li>' + icon('i-play', '') + '<span>' + esc(r) + '</span></li>'; }).join('') + '</ul>' +
         (mode === 'web' || mode === 'demo' ? '<button class="btn btn--lime vote-status__go" type="button" data-vote="">' + icon('p-heart', 'btn__heart') + '我要投票</button>' : '') +
@@ -697,7 +697,7 @@
           '<h3 id="vd-title" class="vd__h">' + (fresh ? '投票完成，謝謝你的支持！' : '這個帳號已經投過票囉') + '</h3>' + userChip() +
           '<p class="vd__p">你投給了：</p><ol class="vd__picked">' + v.teams.map(function (n) { return '<li>' + icon('p-heart', '') + esc(n) + '</li>'; }).join('') + '</ol>' +
           (v.at ? '<p class="vd__fine">投票時間：' + esc(v.at) + '</p>' : '') +
-          '<p class="vd__p">票數每週一更新，2027.01.16 公布最終結果。把投票頁分享給朋友，一起幫隊伍加油！</p>' +
+          '<p class="vd__p">票數約 1 分鐘內更新，2027.01.16 公布最終結果。把投票頁分享給朋友，一起幫隊伍加油！</p>' +
           '<div class="vd__acts"><button class="btn btn--lime" type="button" data-vd="share">' + icon('p-heart', 'btn__heart') + '分享投票頁</button>' +
             '<button class="btn btn--line" type="button" data-vd="close">關閉</button></div>' +
           (demo() ? '<button class="vd__link" type="button" data-vd="reset">（預覽）清除示意投票，重新測試一次</button>' : '') +
@@ -817,13 +817,137 @@
     var d = $('#dlg'); if (d && d.open) d.close();
     VD.open(b.getAttribute('data-vote'));
   });
+  /* ---------- 作品圖放大鏡：雙指／滾輪縮放、拖曳移動、點兩下放大 ---------- */
+  var ZV = (function () {
+    var lens = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg>';
+    var d, stage, img, pct, s = 1, x = 0, y = 0, MAX = 5, ptrs = {}, pinch = null, last = null, moved = 0, lastTap = 0;
+    function build() {
+      d = document.createElement('dialog');
+      d.className = 'zv';
+      d.setAttribute('aria-label', '放大檢視作品圖');
+      d.innerHTML = '<div class="zv__stage"><img class="zv__img" alt="" draggable="false"></div>' +
+        '<p class="zv__tip">' + lens + '<span>雙指或滾輪縮放・拖曳移動・點兩下放大</span></p>' +
+        '<div class="zv__bar" role="group" aria-label="縮放">' +
+          '<button type="button" data-z="out" aria-label="縮小">－</button>' +
+          '<span class="zv__pct" aria-live="polite">100%</span>' +
+          '<button type="button" data-z="in" aria-label="放大">＋</button>' +
+          '<button type="button" class="zv__fit" data-z="fit">還原</button></div>' +
+        '<button type="button" class="zv__x" data-z="x" aria-label="關閉放大檢視"><svg aria-hidden="true"><use href="#i-pixel-x"/></svg></button>';
+      document.body.appendChild(d);
+      stage = d.querySelector('.zv__stage'); img = d.querySelector('.zv__img'); pct = d.querySelector('.zv__pct');
+      d.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-z]'); if (!b) return;
+        var z = b.getAttribute('data-z');
+        if (z === 'x') d.close();
+        else if (z === 'in') zoomTo(s * 1.6, 0, 0, true);
+        else if (z === 'out') zoomTo(s / 1.6, 0, 0, true);
+        else zoomTo(1, 0, 0, true);
+      });
+      d.addEventListener('keydown', function (e) {
+        if (e.key === '+' || e.key === '=') { e.preventDefault(); zoomTo(s * 1.6, 0, 0, true); }
+        else if (e.key === '-' || e.key === '_') { e.preventDefault(); zoomTo(s / 1.6, 0, 0, true); }
+        else if (e.key === '0') { e.preventDefault(); zoomTo(1, 0, 0, true); }
+      });
+      stage.addEventListener('wheel', function (e) {
+        e.preventDefault();
+        var c = rel(e.clientX, e.clientY);
+        zoomTo(s * Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0018)), c.x, c.y, false);
+      }, { passive: false });
+      stage.addEventListener('pointerdown', function (e) {
+        try { stage.setPointerCapture(e.pointerId); } catch (err) { /* 有些瀏覽器不支援，不影響縮放 */ }
+        ptrs[e.pointerId] = { x: e.clientX, y: e.clientY };
+        var ids = Object.keys(ptrs);
+        if (ids.length === 1) { last = { x: e.clientX, y: e.clientY }; moved = 0; }
+        if (ids.length === 2) {
+          var a = ptrs[ids[0]], b = ptrs[ids[1]];
+          pinch = { dist: Math.hypot(a.x - b.x, a.y - b.y) || 1, s: s };
+        }
+        anim(false);
+      });
+      stage.addEventListener('pointermove', function (e) {
+        if (!ptrs[e.pointerId]) return;
+        ptrs[e.pointerId] = { x: e.clientX, y: e.clientY };
+        var ids = Object.keys(ptrs);
+        if (ids.length >= 2 && pinch) {
+          var a = ptrs[ids[0]], b = ptrs[ids[1]], c = rel((a.x + b.x) / 2, (a.y + b.y) / 2);
+          zoomTo(pinch.s * Math.hypot(a.x - b.x, a.y - b.y) / pinch.dist, c.x, c.y, false);
+          moved = 99;
+        } else if (ids.length === 1 && last) {
+          var dx = e.clientX - last.x, dy = e.clientY - last.y;
+          moved += Math.abs(dx) + Math.abs(dy);
+          last = { x: e.clientX, y: e.clientY };
+          if (s > 1) { x += dx; y += dy; apply(); }
+        }
+      });
+      function up(e) {
+        if (!ptrs[e.pointerId]) return;
+        delete ptrs[e.pointerId];
+        var n = Object.keys(ptrs).length;
+        if (n < 2) pinch = null;
+        if (n === 1) { var k = ptrs[Object.keys(ptrs)[0]]; last = { x: k.x, y: k.y }; }
+        if (n === 0) {
+          last = null;
+          if (e.type === 'pointerup' && moved < 8) {
+            var now = Date.now();
+            if (now - lastTap < 320) {
+              var c = rel(e.clientX, e.clientY);
+              zoomTo(s > 1.05 ? 1 : 2.5, c.x, c.y, true);
+              lastTap = 0;
+            } else lastTap = now;
+          }
+        }
+      }
+      stage.addEventListener('pointerup', up);
+      stage.addEventListener('pointercancel', up);
+      d.addEventListener('close', function () { ptrs = {}; pinch = null; last = null; });
+      window.addEventListener('resize', function () { if (d.open) apply(); });
+    }
+    function rel(cx, cy) {
+      var r = stage.getBoundingClientRect();
+      return { x: cx - r.left - r.width / 2, y: cy - r.top - r.height / 2 };
+    }
+    function anim(on) { if (img) img.classList.toggle('is-anim', !!on); }
+    function zoomTo(ns, cx, cy, animate) {
+      ns = Math.min(MAX, Math.max(1, ns));
+      x = cx - (cx - x) * (ns / s);
+      y = cy - (cy - y) * (ns / s);
+      s = ns;
+      anim(animate);
+      apply();
+    }
+    function apply() {
+      var W = stage.clientWidth, H = stage.clientHeight, w = img.offsetWidth * s, h = img.offsetHeight * s;
+      var mx = Math.max(0, (w - W) / 2), my = Math.max(0, (h - H) / 2);
+      x = Math.min(mx, Math.max(-mx, x));
+      y = Math.min(my, Math.max(-my, y));
+      if (s <= 1.001) { s = 1; x = 0; y = 0; }
+      img.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px) scale(' + s.toFixed(3) + ')';
+      pct.textContent = Math.round(s * 100) + '%';
+      d.classList.toggle('is-zoomed', s > 1.01);
+    }
+    function open(src, alt) {
+      if (!d) build();
+      s = 1; x = 0; y = 0; anim(false);
+      img.alt = alt || '';
+      img.src = src;
+      apply();
+      if (d.showModal) d.showModal(); else d.setAttribute('open', '');
+      d.querySelector('.zv__x').focus();
+    }
+    return { open: open, lens: lens };
+  })();
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-zoom]'); if (!b) return;
+    e.preventDefault();
+    ZV.open(b.getAttribute('data-zoom'), b.getAttribute('data-zoom-alt'));
+  });
   var dlg = $('#dlg');
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-team]'); if (!b) return;
     var x = V.teams.concat(V.demoTeams || []).filter(function (k) { return k.id === b.getAttribute('data-team'); })[0]; if (!x) return;
     var slogan = x.slogan || x.work, intro = x.intro || x.summary;
     $('#dlg-body').innerHTML = '<div class="work">' +
-      '<div class="work__img">' + (x.cover ? '<img src="' + esc(x.cover) + '" alt="' + esc(x.name) + ' 作品介紹圖">' : '<div class="dlg__ph">' + TBD + '</div>') + '</div>' +
+      '<div class="work__img">' + (x.cover ? '<button class="work__zoom" type="button" data-zoom="' + esc(x.coverZoom || x.cover) + '" data-zoom-alt="' + esc(x.name) + ' 作品介紹圖" aria-label="放大檢視 ' + esc(x.name) + ' 的作品圖"><img src="' + esc(x.cover) + '" alt="' + esc(x.name) + ' 作品介紹圖"><span class="work__zhint" aria-hidden="true">' + ZV.lens + '點圖放大</span></button>' : '<div class="dlg__ph">' + TBD + '</div>') + '</div>' +
       '<div class="work__txt"><p class="work__k">網路人氣獎｜參賽作品</p><h3 id="dlg-title" class="work__name">' + t(x.name) + '</h3>' +
         '<p class="work__slogan">' + t(slogan) + '</p>' +
         (typeof x.votes === 'number' ? '<p class="work__votes"><b>' + x.votes.toLocaleString('zh-TW') + '</b> 票</p>' : '') +
