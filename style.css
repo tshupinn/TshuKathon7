@@ -1046,6 +1046,7 @@ main .sec :focus-visible, .foot :focus-visible, .sheet :focus-visible, .dock :fo
 .crit-item:nth-child(2) { --c: var(--aqua); }
 .crit-item:nth-child(3) { --c: #a7b35a; }
 .crit-item:nth-child(4) { --c: #4f99a3; }
+.crit-item:nth-child(5) { --c: #8fd3b6; }
 .crit-item h4 { color: var(--text); }
 .crit-item p { color: var(--text-2); }
 .crit-item.is-new h4::after { background: var(--lime); color: var(--ink); }
@@ -1930,6 +1931,7 @@ main .sec::before {
 .bar__seg:nth-child(2) { background: var(--aqua); }
 .bar__seg:nth-child(3) { background: #a7b35a; }
 .bar__seg:nth-child(4) { background: #4f99a3; }
+.bar__seg:nth-child(5) { background: #8fd3b6; }
 .bar__seg span { position: absolute; left: 50%; top: -30px; translate: -50% 4px; font-family: var(--f-pixel); font-size: 14px; color: var(--text); opacity: 0; transition: opacity 200ms ease, translate 240ms var(--ease-out); pointer-events: none; }
 .score .bar { margin-top: 40px; }
 .score.is-focus .bar__seg { opacity: .3; }
